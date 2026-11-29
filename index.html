@@ -1,0 +1,156 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自我照顧全餐｜四瓣花小組活動</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff7ef;color:#4c3562;font:16px/1.55 system-ui,sans-serif}header{background:linear-gradient(120deg,#f9d988,#ffcadc,#decfff);padding:22px max(16px,calc((100% - 960px)/2));border-bottom:3px solid #624876}h1,h2,h3,p{margin:0 0 8px}main{max-width:990px;margin:auto;padding:16px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.card{padding:16px;border:2px solid #775d8a;border-radius:20px;background:white;box-shadow:4px 4px #e3d2ed;margin-bottom:15px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}button,select,input,textarea{font:inherit}button{min-height:48px;border:0;border-radius:12px;background:#674480;color:white;padding:8px 14px;cursor:pointer;font-weight:700}button.alt{background:#eddeff;color:#54376b}.flower{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;max-width:480px;margin:auto;align-items:stretch}.petal{color:#432c51;border:2px solid #bda6cb;border-radius:45% 45% 38% 38% / 32px;background:var(--tone);padding:13px 6px;min-height:90px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.petal strong,.petal span{display:block}.petal[aria-pressed=true]{outline:3px solid #704a95;outline-offset:1px}.petal:nth-child(1){grid-column:3/5}.petal:nth-child(2){grid-column:5/7;grid-row:2}.petal:nth-child(3){grid-column:4/6;grid-row:3}.petal:nth-child(4){grid-column:2/4;grid-row:3}.petal:nth-child(5){grid-column:1/3;grid-row:2}.center{grid-area:2/3/3/5;align-self:center;justify-self:center;border:2px solid #b39857;border-radius:50%;background:#fff2bf;padding:15px 8px;text-align:center;font-weight:800}label{display:block;margin:8px 0}textarea,select,input{width:100%;padding:9px;border:1px solid #ab95bc;border-radius:10px}textarea{resize:vertical}.guide{background:#fff0c9;padding:10px;border-radius:12px;margin:12px 0}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}#hint{min-height:24px}@media(max-width:660px){.layout{grid-template-columns:1fr}.petal{font-size:14px;padding-inline:4px}}
+
+.flower{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto 64px;gap:0;max-width:590px;padding:5px 0 0;background-color:#fffaf4;background-image:linear-gradient(#dbc9e366 1px,transparent 1px),linear-gradient(90deg,#dbc9e366 1px,transparent 1px);background-size:16px 16px;border-radius:16px}
+.flower .petal{z-index:1;border:clamp(2px,.6vw,4px) solid #402a49;background:var(--tone);border-radius:46% 54% 48% 52% / 49% 45% 55% 51%;padding:20px 11px;min-height:92px;font-weight:650}
+.flower .center{grid-area:2/5/3/9;z-index:2;background:#ffdb67;border:4px solid #402a49;border-radius:52% 48% 46% 54%;padding:16px 7px;width:100%;text-align:center}
+.flower:before{content:"";position:absolute;z-index:0;bottom:4px;left:49%;width:15px;height:77px;background:#84b66b;border:3px solid #402a49;border-radius:100% 30% 40% 40%;transform:rotate(-8deg)}
+.flower:after{content:"";position:absolute;z-index:0;bottom:14px;left:52%;width:16%;height:29px;background:#9ac879;border:3px solid #402a49;border-radius:100% 0;transform:rotate(-18deg)}
+.petal span+span{margin-top:5px;font-weight:500}
+@media(max-width:450px){.flower .petal{font-size:13px;padding:15px 6px}.flower .center{font-size:14px}}
+
+.flower .petal:nth-child(1){grid-area:1/3/2/11}
+.flower .petal:nth-child(2){grid-area:2/8/3/13}
+.flower .petal:nth-child(3){grid-area:3/3/4/11}
+.flower .petal:nth-child(4){grid-area:2/1/3/6}
+.flower .center{grid-area:2/6/3/8;min-width:42px;padding:10px 1px;border-width:2px}
+</style>
+<header><p>八年級輔導活動・四瓣花小組活動</p><h1>自我照顧全餐</h1></header>
+<main><nav class="row"><button data-view="home">小組登入</button><button data-view="teacher">教師控台</button><button data-view="gallery">全班作品牆</button></nav><p id="hint" role="status"></p><div id="screen"></div></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import {getDatabase,ref,get,set,update,onValue} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js';
+import {firebaseConfig,teacherUid} from './config.js';
+const icons=['⚡','🌿','🌙','🌷'];
+const tones=['#d9b7eb','#c7abea','#d2bcf1','#e2b7dc','#cab8eb'];
+const guides=['只有三分鐘，現在能做什麼讓自己緩一緩？','下課十分鐘，你們會怎麼讓自己放鬆一點？','留一小時給自己，你們會怎麼安排？','如果有半天空檔，你們會怎麼照顧自己的身體和心情？'];
+const themes=["3分鐘快速恢復能量", "下課10分鐘就能解決", "1小時靜下來好好療癒", "半天自我照顧大餐"];
+let group='',room='',active=0,opened=false,draft=[],saved=null,seats=[],stopWatching=()=>{};
+const screen=document.querySelector('#screen'),hint=document.querySelector('#hint');
+const app=firebaseConfig.databaseURL?initializeApp(firebaseConfig):null;
+const auth=app?getAuth(app):null, db=app?getDatabase(app):null;
+const locationRef=(suffix)=>ref(db,'selfCareTime/'+room+'/'+suffix);
+const teacher=()=>auth?.currentUser?.uid===teacherUid;
+const student=async()=>{await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);};
+const handle=action=>async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, button=form.querySelector('button[type=submit],button:not([type])');
+ if(button)button.disabled=true;
+ try{if(!app)throw Error('請先完成 Firebase 設定。');await action(new FormData(form));}
+ catch(error){hint.textContent=error.code?'目前無法完成操作，請確認填答狀態、帳密或連線。':error.message;}
+ finally{if(button)button.disabled=false;}
+};
+function esc(value){const span=document.createElement('span');span.textContent=value;return span.innerHTML;}
+function flower(number,answers,edit=false){
+ return '<div class="flower">'+themes.map((theme,i)=>{
+  const [,answer]=answers[i];
+  const label='<strong>'+icons[i]+' '+theme+(edit&&answer.trim()?' ✓':'')+'</strong>'+(edit?'':'<span>'+esc(answer)+'</span>');
+  return edit?'<button class="petal" data-petal="'+i+'" aria-pressed="'+(i===active)+'" style="--tone:'+tones[i]+'">'+label+'</button>':'<div class="petal" style="--tone:'+tones[i]+'">'+label+'</div>';
+ }).join('')+'<div class="center">第 '+esc(number)+' 組</div></div>';
+}
+function home(){
+ screen.innerHTML='<form class="card"><h2>小組登入</h2><label>班級<input name="room" inputmode="numeric" pattern="8[0-9]{2}" placeholder="802" required></label><label>組別<input name="group" type="number" min="1" max="20" required></label><button>下一步</button></form>';
+ screen.querySelector('form').onsubmit=handle(async fields=>{
+  await student();
+  room=fields.get('room');group=String(Number(fields.get('group')));
+  const status=(await get(locationRef('open'))).val();
+  if(!status)throw Error('本班尚未開放填答。');
+  const snapshot=await get(locationRef('groups/'+group)).catch(error=>{if(error.code==='PERMISSION_DENIED'||error.code==='permission-denied')throw Error('無法加入本組，請確認組別是否已在其他平板使用。');throw error;});
+  saved=snapshot.val();
+  if(saved&&saved.owner!==auth.currentUser.uid)throw Error('本組已在其他平板登入。');
+  showSeats();
+ });
+}
+function showSeats(){
+ screen.innerHTML='<form class="card"><h2>'+room+' 班・第 '+group+' 組</h2><label>全組座號<input name="seats" placeholder="例如 4、12、18" maxlength="120" required></label><button>開始填答</button></form>';
+ const form=screen.querySelector('form');
+ if(saved)form.elements.seats.value=saved.seats;
+ form.onsubmit=handle(async fields=>{
+  const parts=fields.get('seats').trim().split(/[、,，\s]+/);
+  if(parts.some(n=>!/^(?:0?[1-9]|[1-3][0-9]|40)$/.test(n)))throw Error('座號請填 1 至 40，座號之間用逗號、頓號或空格分隔。');
+  seats=[...new Set(parts.map(Number))].sort((a,b)=>a-b);
+  await update(locationRef('groups/'+group),{owner:auth.currentUser.uid,seats:seats.join('、'),progress:saved?.progress||0});
+  await set(locationRef('members/'+auth.currentUser.uid),group);
+  draft=saved?.answers?.map(a=>[...a])||themes.map(time=>[time,'']);active=0;
+  stopWatching=onValue(locationRef('open'),snapshot=>{opened=snapshot.val()===true;const submit=document.querySelector('#submit-work');if(submit)submit.disabled=!opened;hint.textContent=opened?'':'老師已暫停填答。';});
+  showStudent();
+ });
+}
+let progressTimer;
+function showStudent(){
+ const [,answer]=draft[active];
+ screen.innerHTML='<div class="guide"><strong>安全性</strong>｜這樣做會傷害自己或別人嗎？<br><strong>有效性</strong>｜怎麼知道這個方法有幫助？請勿在答案填入座號、姓名或私事。</div><div class="layout"><section class="card">'+flower(group,draft,true)+'</section><form class="card"><h2>'+themes[active]+'</h2><p>'+guides[active]+'</p><label>小組做法<textarea rows="3" maxlength="120"></textarea></label><div class="row"><button type="button" id="next" class="alt">下一片花瓣</button><button id="submit-work">送出給老師</button></div></form></div>';
+ const textarea=screen.querySelector('textarea');
+ textarea.value=answer;screen.querySelector('#submit-work').disabled=!opened;
+ function change(){
+  draft[active]=[themes[active],textarea.value];
+  clearTimeout(progressTimer);
+  const target=locationRef('groups/'+group+'/progress');
+  const count=draft.filter(([t,a])=>t&&a.trim()).length;
+  progressTimer=setTimeout(()=>{if(opened)set(target,count).catch(()=>{});},250);
+ }
+ textarea.oninput=change;
+ screen.querySelectorAll('[data-petal]').forEach(b=>b.onclick=()=>{active=Number(b.dataset.petal);showStudent();});
+ screen.querySelector('#next').onclick=()=>{active=(active+1)%themes.length;showStudent();};
+ screen.querySelector('form').onsubmit=handle(async()=>{
+  if(!opened)throw Error('老師已暫停填答。');
+  const missing=draft.findIndex(([t,a])=>!t||!a.trim());
+  if(missing!==-1){active=missing;showStudent();throw Error('請填完四片花瓣。');}
+  clearTimeout(progressTimer);
+  await update(locationRef('groups/'+group),{answers:draft.map(([t,a])=>[t,a.trim()]),progress:themes.length});
+  hint.textContent='已送出給老師。';
+ });
+}
+function getClass(isTeacher){
+ if(isTeacher&&!teacher()){
+  screen.innerHTML='<form class="card"><h2>教師登入</h2><label>電子郵件<input name="email" type="email" autocomplete="username" required></label><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form>';
+  screen.querySelector('form').onsubmit=handle(async fields=>{
+   await signInWithEmailAndPassword(auth,fields.get('email'),fields.get('password'));
+   if(!teacher()){await signOut(auth);throw Error('此帳號未取得教師權限。');}
+   getClass(true);
+  });
+  return;
+ }
+ screen.innerHTML='<form class="card"><h2>'+(isTeacher?'班級管理':'全班作品牆')+'</h2><label>班級<input name="room" inputmode="numeric" pattern="8[0-9]{2}" value="'+room+'" placeholder="802" required></label><button>進入</button></form>';
+ screen.querySelector('form').onsubmit=handle(async fields=>{
+  if(!isTeacher)await student();
+  room=fields.get('room');board(isTeacher);
+ });
+}
+function board(isTeacher){
+ screen.innerHTML='<h2>'+room+' 班・'+(isTeacher?'教師控台':'全班作品牆')+'</h2>';
+ const container=document.createElement('div');screen.append(container);
+ const stop=[];
+ stopWatching=()=>stop.forEach(fn=>fn());
+ let groups={},works={};
+ function render(){
+  const rows=isTeacher?groups:works;
+  container.innerHTML=(isTeacher?'<div class="row"><button id="toggle">'+(opened?'停止填答':'開放填答')+'</button><button id="logout" class="alt">登出</button></div><p>'+(opened?'填答開放中':'填答已關閉')+'</p>':'')+
+   '<div class="gallery">'+(Object.entries(rows).map(([g,row])=>{
+    const answers=isTeacher?row.answers:row;
+    return '<article class="card">'+(isTeacher?'<h3>第 '+g+' 組｜'+(answers?'已送出':'填寫中')+' '+row.progress+'／4</h3><p>組員座號 '+esc(row.seats)+'</p>':'')+(answers?flower(g,answers):'')+
+     (isTeacher&&answers?'<div class="row"><button data-show="'+g+'">公布給全班</button>'+(works[g]?'<button class="alt" data-hide="'+g+'">撤下</button>':'')+'</div>':'')+'</article>';
+   }).join('')||'<p>目前沒有作品。</p>')+'</div>';
+  if(isTeacher){
+   function click(selector,action){container.querySelectorAll(selector).forEach(button=>button.onclick=async()=>{try{await action(button);}catch{hint.textContent='操作未完成，請確認連線及教師權限。';}});}
+   click('#toggle',()=>set(locationRef('open'),!opened));
+   click('#logout',async()=>{stopWatching();await signOut(auth);getClass(true);});
+   click('[data-show]',b=>set(locationRef('published/'+b.dataset.show),groups[b.dataset.show].answers));
+   click('[data-hide]',b=>set(locationRef('published/'+b.dataset.hide),null));
+  }
+ }
+ const error=()=>hint.textContent='無法讀取班級資料，請確認 Firebase 權限與連線。';
+ stop.push(onValue(locationRef('published'),s=>{works=s.val()||{};render();},error));
+ if(isTeacher){
+  stop.push(onValue(locationRef('open'),s=>{opened=s.val()===true;render();},error));
+  stop.push(onValue(locationRef('groups'),s=>{groups=s.val()||{};render();},error));
+ }
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ clearTimeout(progressTimer);stopWatching();stopWatching=()=>{};hint.textContent='';
+ if(b.dataset.view==='home')home();else getClass(b.dataset.view==='teacher');
+});
+home();
+</script></html>
