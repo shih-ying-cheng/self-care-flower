@@ -4,7 +4,7 @@
       "$room": {
         "open": {
           ".read": "auth != null",
-          ".write": "auth != null && auth.uid === 'REPLACE_WITH_TEACHER_UID' && $room.matches(/^8[0-9]{2}$/)",
+          ".write": "auth != null && auth.uid === 'Wbg3mR3VbNQIfi5fE2brpLsagp83' && $room.matches(/^8[0-9]{2}$/)",
           ".validate": "newData.isBoolean()"
         },
         "members": {
@@ -13,7 +13,7 @@
           }
         },
         "groups": {
-          ".read": "auth != null && auth.uid === 'REPLACE_WITH_TEACHER_UID'",
+          ".read": "auth != null && auth.uid === 'Wbg3mR3VbNQIfi5fE2brpLsagp83'",
           "$group": {
             ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && (!data.exists() || data.child('owner').val() === auth.uid)",
             ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && $group.matches(/^([1-9]|1[0-9]|20)$/) && root.child('selfCareTime').child($room).child('open').val() === true && newData.child('owner').val() === auth.uid && (!data.exists() || data.child('owner').val() === auth.uid)",
@@ -48,8 +48,8 @@
           }
         },
         "published": {
-          ".read": "(auth != null && auth.uid === 'REPLACE_WITH_TEACHER_UID') || (auth != null && root.child('selfCareTime').child($room).child('members').child(auth.uid).exists())",
-          ".write": "auth != null && auth.uid === 'REPLACE_WITH_TEACHER_UID'",
+          ".read": "(auth != null && auth.uid === 'Wbg3mR3VbNQIfi5fE2brpLsagp83') || (auth != null && root.child('selfCareTime').child($room).child('members').child(auth.uid).exists())",
+          ".write": "auth != null && auth.uid === 'Wbg3mR3VbNQIfi5fE2brpLsagp83'",
           "$group": {
             ".validate": "newData.hasChildren(['0','1','2','3'])",
             "$i": {
