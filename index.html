@@ -39,9 +39,24 @@ const handle=action=>async e=>{
  const form=e.currentTarget, button=form.querySelector('button[type=submit],button:not([type])');
  if(button)button.disabled=true;
  try{if(!app)throw Error('請先完成 Firebase 設定。');await action(new FormData(form));}
- catch(error){hint.textContent=error.code?'目前無法完成操作，請確認填答狀態、帳密或連線。':error.message;}
+ catch(error){hint.textContent=operationError(error);}
  finally{if(button)button.disabled=false;}
 };
+function operationError(error){
+ const code=error?.code;
+ const advice={
+  'auth/invalid-credential':'請確認教師電子郵件和密碼是此 Firebase 專案的帳密。',
+  'auth/wrong-password':'教師密碼不正確。',
+  'auth/user-not-found':'此 Firebase 專案找不到這個帳號。',
+  'auth/user-disabled':'這個 Firebase 帳號已停用。',
+  'auth/operation-not-allowed':'請在 Firebase Authentication 啟用此登入方式。',
+  'auth/network-request-failed':'請確認網路能連上 Firebase，再試一次。',
+  'auth/invalid-api-key':'請確認 GitHub 上的 config.js 使用正確的 Firebase Web 設定。',
+  'auth/too-many-requests':'嘗試次數過多，請稍後再試。'
+ };
+ if(code)return (advice[code]||'目前無法完成操作。')+'（'+code+'）';
+ return error?.message||'目前無法完成操作。';
+}
 function esc(value){const span=document.createElement('span');span.textContent=value;return span.innerHTML;}
 function flower(number,answers,edit=false){
  return '<div class="flower">'+themes.map((theme,i)=>{
